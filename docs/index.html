@@ -48,6 +48,29 @@
       <div id="projects"></div>
     </div>
 
+    <div id="view-research" hidden>
+      <div class="row-head">
+        <h1 id="rtitle">Research</h1>
+        <button id="backlist" class="ghost">Back to projects</button>
+      </div>
+      <div id="rsummary" class="stats"></div>
+      <div class="filters">
+        <label class="inline">Show
+          <select id="rfilter">
+            <option value="usable">Usable firms</option>
+            <option value="all">All firms</option>
+            <option value="excluded">Excluded only</option>
+            <option value="contacts">Firms with contacts</option>
+          </select>
+        </label>
+        <label class="inline">Search
+          <input id="rsearch" type="search" maxlength="80" placeholder="Firm name">
+        </label>
+      </div>
+      <div id="rtable" class="tablewrap"></div>
+      <p id="rmore" class="meta"></p>
+    </div>
+
     <div id="view-form" hidden>
       <h1 id="formtitle">New project</h1>
       <form id="pform" autocomplete="off">

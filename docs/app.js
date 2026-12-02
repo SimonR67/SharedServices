@@ -66,7 +66,7 @@
 
   // ---------------------------------------------------------------- list
   function showList() {
-    $("view-form").hidden = true; $("view-list").hidden = false;
+    $("view-form").hidden = true; $("view-research").hidden = true; $("view-list").hidden = false;
     state.editing = null; state.pendingDelete = null;
     setStatus("");
     loadProjects();
@@ -92,6 +92,7 @@
     var del = el("button", { class: "ghost bad", text: state.pendingDelete === p.id ? "Confirm delete" : "Delete" });
     del.addEventListener("click", function () { removeProject(p, del); });
     var actions = el("div", { class: "actions" }, [
+      el("button", { class: "primary", text: "Research", onclick: function () { showResearch(p); } }),
       el("button", { text: "Edit", onclick: function () { showForm(p.id); } })
     ]);
     if (p.status === "draft") actions.appendChild(del);
@@ -120,12 +121,90 @@
     loadProjects();
   }
 
+
+  // ---------------------------------------------------------------- research
+  var PAGE = 100;
+  var rs = { project: null, shown: PAGE };
+
+  function countOf(q) { return q.then(function (r) { return r.error ? 0 : (r.count || 0); }); }
+  function orgCount(pid, build) {
+    var q = db.from("organisations").select("id", { count: "exact", head: true }).eq("project_id", pid);
+    return countOf(build ? build(q) : q);
+  }
+
+  async function showResearch(p) {
+    rs.project = p; rs.shown = PAGE;
+    $("view-list").hidden = true; $("view-form").hidden = true; $("view-research").hidden = false;
+    $("rtitle").textContent = "Research: " + p.name;
+    $("rfilter").value = "usable"; $("rsearch").value = "";
+    setStatus("");
+    loadSummary(p.id);
+    loadOrgs();
+  }
+  $("backlist").addEventListener("click", showList);
+  $("rfilter").addEventListener("change", function () { rs.shown = PAGE; loadOrgs(); });
+  var searchTimer = null;
+  $("rsearch").addEventListener("input", function () {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(function () { rs.shown = PAGE; loadOrgs(); }, 300);
+  });
+
+  async function loadSummary(pid) {
+    var box = $("rsummary");
+    box.textContent = "";
+    var res = await Promise.all([
+      orgCount(pid),
+      orgCount(pid, function (q) { return q.neq("status", "excluded"); }),
+      orgCount(pid, function (q) { return q.eq("status", "excluded"); }),
+      orgCount(pid, function (q) { return q.neq("status", "excluded").eq("size_tier", "small"); }),
+      orgCount(pid, function (q) { return q.neq("status", "excluded").eq("size_tier", "mid"); }),
+      orgCount(pid, function (q) { return q.neq("status", "excluded").is("size_tier", null); }),
+      countOf(db.from("contacts").select("id", { count: "exact", head: true }).eq("project_id", pid))
+    ]);
+    [["Firms found", res[0]], ["Usable", res[1]], ["Excluded", res[2]], ["Small", res[3]],
+     ["Mid-size", res[4]], ["Size unknown", res[5]], ["Contacts", res[6]]].forEach(function (s) {
+      box.appendChild(el("div", { class: "stat" }, [el("b", { text: String(s[1]) }), el("span", { text: s[0] })]));
+    });
+  }
+
+  async function loadOrgs() {
+    var pid = rs.project.id, f = $("rfilter").value, term = $("rsearch").value.trim();
+    var q = db.from("organisations")
+      .select("id,name,companies_house_no,domain,legal_form,size_tier,region,status,excluded_reason,contacts(id,full_name,job_title,email_status)")
+      .eq("project_id", pid).order("id").limit(rs.shown + 1);
+    if (f === "usable") q = q.neq("status", "excluded");
+    if (f === "excluded") q = q.eq("status", "excluded");
+    if (term) q = q.ilike("name", "%" + term.replace(/[%_,()]/g, " ") + "%");
+    var r = await q;
+    var box = $("rtable");
+    box.textContent = "";
+    if (r.error) { setStatus("Could not load firms: " + r.error.message, true); return; }
+    var rows = r.data;
+    if (f === "contacts") rows = rows.filter(function (o) { return o.contacts && o.contacts.length; });
+    var more = rows.length > rs.shown;
+    rows = rows.slice(0, rs.shown);
+    if (!rows.length) { box.appendChild(el("p", { class: "meta", text: "No firms match." })); $("rmore").textContent = ""; return; }
+    var head = el("tr", {}, ["Firm", "Companies House", "Form", "Size", "Region", "Website", "Status", "Contacts"].map(function (t) { return el("th", { text: t }); }));
+    var body = rows.map(function (o) {
+      var st = o.status === "excluded" ? "excluded: " + (o.excluded_reason || "") : o.status;
+      var cs = (o.contacts || []).map(function (c) { return c.full_name + (c.job_title ? " (" + c.job_title + ")" : ""); }).join("; ");
+      return el("tr", {}, [o.name, o.companies_house_no || "", o.legal_form || "", o.size_tier || "unknown", o.region || "", o.domain || "not found yet", st, cs || "none yet"]
+        .map(function (t) { return el("td", { text: t }); }));
+    });
+    box.appendChild(el("table", {}, [el("thead", {}, [head]), el("tbody", {}, body)]));
+    var m = $("rmore");
+    m.textContent = "";
+    if (more) {
+      m.appendChild(el("button", { class: "ghost", text: "Show more", onclick: function () { rs.shown += PAGE; loadOrgs(); } }));
+    } else m.textContent = "Showing " + rows.length + " firm" + (rows.length === 1 ? "" : "s") + ".";
+  }
+
   // ---------------------------------------------------------------- form
   $("newproject").addEventListener("click", function () { showForm(null); });
   $("cancelform").addEventListener("click", showList);
 
   async function showForm(id) {
-    setStatus(""); setFormMsg("");
+    setStatus(""); setFormMsg(""); $("view-research").hidden = true;
     var f = $("pform");
     f.reset();
     state.editing = id;
