@@ -140,6 +140,7 @@
     setStatus("");
     loadSummary(p.id);
     loadProgress(p.id);
+    loadActivity(p.id);
     loadOrgs();
   }
   $("backlist").addEventListener("click", showList);
@@ -219,6 +220,25 @@
     $("ractivity").textContent = "Last activity: firms added " + ago(lastOrg) + " · contacts added " + ago(lastCon) + (ch ? " · last Companies House run " + ago(ch) : "") + ". Counts are read live from the database.";
   }
 
+
+  async function loadActivity(pid) {
+    var box = $("ractlog"), sp = $("rspend");
+    box.textContent = ""; sp.textContent = "";
+    var r = await db.from("activity_log").select("workflow,finished_at,items_in,items_ok,items_excluded,zerobounce_checks,apollo_credits,note")
+      .eq("project_id", pid).order("finished_at", { ascending: false }).limit(200);
+    if (r.error) { sp.textContent = "Activity log not available yet (" + r.error.message + ")."; return; }
+    if (!r.data.length) { sp.textContent = "No runs logged yet. Each Enrich and Verify run adds a line here."; return; }
+    var zb = 0, ap = 0;
+    r.data.forEach(function (x) { zb += x.zerobounce_checks || 0; ap += x.apollo_credits || 0; });
+    sp.textContent = "Spend so far in this project: " + zb + " ZeroBounce checks, " + ap + " Apollo credits. Runs logged: " + r.data.length + ".";
+    var head = el("tr", {}, ["When", "Step", "Handled", "Passed or found", "Left out", "Email checks", "Note"].map(function (t) { return el("th", { text: t }); }));
+    var body = r.data.slice(0, 20).map(function (x) {
+      return el("tr", {}, [new Date(x.finished_at).toLocaleString("en-GB"), x.workflow, String(x.items_in == null ? "" : x.items_in), String(x.items_ok == null ? "" : x.items_ok), String(x.items_excluded == null ? "" : x.items_excluded), String(x.zerobounce_checks || 0), x.note || ""]
+        .map(function (t) { return el("td", { text: t }); }));
+    });
+    box.appendChild(el("table", {}, [el("thead", {}, [head]), el("tbody", {}, body)]));
+  }
+
   async function loadSummary(pid) {
     var box = $("rsummary");
     box.textContent = "";
@@ -231,7 +251,7 @@
       orgCount(pid, function (q) { return q.neq("status", "excluded").is("size_tier", null); }),
       countOf(db.from("contacts").select("id", { count: "exact", head: true }).eq("project_id", pid))
     ]);
-    [["Firms found", res[0]], ["Usable", res[1]], ["Excluded", res[2]], ["Small", res[3]],
+    [["Firms found", res[0]], ["Still in play", res[1]], ["Excluded", res[2]], ["Small", res[3]],
      ["Mid-size", res[4]], ["Size unknown", res[5]], ["Contacts", res[6]]].forEach(function (s) {
       box.appendChild(el("div", { class: "stat" }, [el("b", { text: String(s[1]) }), el("span", { text: s[0] })]));
     });
@@ -240,7 +260,7 @@
   async function loadOrgs() {
     var pid = rs.project.id, f = $("rfilter").value, term = $("rsearch").value.trim();
     var q = db.from("organisations")
-      .select("id,name,companies_house_no,domain,legal_form,size_tier,region,status,excluded_reason,contacts(id,full_name,job_title,email_status)")
+      .select("id,name,companies_house_no,domain,legal_form,size_tier,region,status,excluded_reason,contacts(id,full_name,job_title,email,email_status)")
       .eq("project_id", pid).order("id").limit(rs.shown + 1);
     if (f === "usable") q = q.neq("status", "excluded");
     if (f === "excluded") q = q.eq("status", "excluded");
@@ -257,7 +277,7 @@
     var head = el("tr", {}, ["Firm", "Companies House", "Form", "Size", "Region", "Website", "Status", "Contacts"].map(function (t) { return el("th", { text: t }); }));
     var body = rows.map(function (o) {
       var st = o.status === "excluded" ? "excluded: " + (o.excluded_reason || "") : o.status;
-      var cs = (o.contacts || []).map(function (c) { return c.full_name + (c.job_title ? " (" + c.job_title + ")" : ""); }).join("; ");
+      var cs = (o.contacts || []).map(function (c) { return c.full_name + (c.job_title ? " (" + c.job_title + ")" : "") + (c.email ? " - " + c.email : c.email_status ? " - " + c.email_status : ""); }).join("; ");
       return el("tr", {}, [o.name, o.companies_house_no || "", o.legal_form || "", o.size_tier || "unknown", o.region || "", o.domain || "not found yet", st, cs || "none yet"]
         .map(function (t) { return el("td", { text: t }); }));
     });
