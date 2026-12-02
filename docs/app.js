@@ -174,7 +174,7 @@
   async function loadProgress(pid) {
     var box = $("rprogress"), ex = $("rexcl"), em = $("remail");
     box.textContent = ""; ex.textContent = ""; em.textContent = "";
-    var CH = ["legal form%", "dormant", "named account%", "insolvency%", "status:%"];
+    var CH = ["legal form*", "dormant", "named account*", "insolvency*", "status:*"];
     var r = await Promise.all([
       orgCount(pid),
       orgCount(pid, function (q) { return q.eq("status", "excluded").or(CH.map(function (x) { return "excluded_reason.like." + x; }).join(",")); }),
