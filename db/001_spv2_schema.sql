@@ -232,12 +232,15 @@ grant select, insert, update, delete on all tables in schema spv2 to authenticat
 grant usage, select on all sequences in schema spv2 to authenticated;
 grant execute on function spv2.purge_contact(bigint, text) to authenticated;
 
--- Seed users. Jason's sign-in and mailbox are placeholders until the Workspace domain exists.
+-- Seed users for development. These use the SoftPapaya addresses until the papaya-services.com
+-- Workspace exists; a later migration swaps them. Sending is paused so no campaign mail can leave
+-- these mailboxes while the engine is being built.
 insert into spv2.allowed_users (email, name, mailbox) values
-  ('simon.r@papaya-services.com', 'Simon', 'simon.r@papaya-services.com'),
-  ('jason.h@papaya-services.com', 'Jason', 'jason.h@papaya-services.com')
+  ('simon.r@softpapaya.com', 'Simon', 'simon.r@softpapaya.com'),
+  ('jason.h@softpapaya.com', 'Jason', 'jason.h@softpapaya.com')
 on conflict (email) do nothing;
 
-insert into spv2.sender_settings (mailbox) values
-  ('simon.r@papaya-services.com'), ('jason.h@papaya-services.com')
+insert into spv2.sender_settings (mailbox, paused, pause_reason) values
+  ('simon.r@softpapaya.com', true, 'development: campaign sending disabled'),
+  ('jason.h@softpapaya.com', true, 'development: campaign sending disabled')
 on conflict (mailbox) do nothing;
