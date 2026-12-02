@@ -5,7 +5,7 @@ Standalone second generation of the SoftPapaya Research Engine (V1). V1 stays un
 ## Isolation rules
 - Database: Postgres schema `spv2` (V1 uses `rmi`). No cross-schema reads or writes.
 - n8n: every workflow is named `SP V2 - ...` and lives in its own `SP V2` folder. Nothing calls an `RMI` workflow.
-- Dashboard: this repo (`dashboard/`), its own GitHub Pages site, its own allowlist (`spv2.allowed_users`).
+- Dashboard: this repo (`docs/` (named docs so GitHub Pages can serve it)), its own GitHub Pages site, its own allowlist (`spv2.allowed_users`).
 - Mailboxes: during development `simon.r@softpapaya.com` and `jason.h@softpapaya.com` (sending paused in `spv2.sender_settings`); at launch `simon.r@` and `jason.h@papaya-services.com`. V2 gets its own Gmail credentials, never V1's.
 - Dashboard repo is public (free plan). It holds only the public Supabase URL and anon key; row-level security does the protecting.
 - HubSpot: shared portal (one CRM), but every V2 record carries a campaign tag so V1 and V2 never mix.

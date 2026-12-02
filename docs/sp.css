@@ -1,0 +1,12 @@
+/* SP V2 additions on top of the shared brand stylesheet */
+.row-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+form{max-width:820px}
+form label{display:block;margin:16px 0 0;font-weight:600;font-size:13px;letter-spacing:.04em;color:var(--navy)}
+form input[type=text],form input[type=number],form input:not([type]),form textarea{display:block;width:100%;margin-top:6px;padding:10px 12px;border:2px solid var(--navy);border-radius:0;background:var(--card);color:var(--ink);font:15px/1.5 var(--text)}
+form textarea{resize:vertical}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 16px}
+fieldset{margin:18px 0 0;border:2px solid var(--line);padding:8px 14px 12px}
+legend{font-weight:600;font-size:13px;letter-spacing:.04em;padding:0 6px;color:var(--navy)}
+label.inline{display:inline-flex;align-items:center;gap:8px;margin:8px 20px 0 0;font-weight:500}
+label.inline input{width:auto;margin:0}
+footer{color:#d6d0c4;font-size:12px}

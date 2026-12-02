@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://*.supabase.co; img-src 'self' data:; font-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>SP V2 · Shared Services</title>
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="sp.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <a class="home" href="./" aria-label="Home"><img class="logo" src="favicon-192.png" width="50" height="50" alt=""></a>
+    <span class="sub">Shared Services · Research and email engine</span>
+  </div>
+  <div class="right">
+    <div id="userbox" hidden>
+      <span id="useremail"></span>
+      <button id="signout" class="ghost">Sign out</button>
+    </div>
+    <span class="word">SP V2<span class="dot">.</span></span>
+  </div>
+</header>
+
+<main>
+  <section id="login" hidden>
+    <h1>Sign in</h1>
+    <p>Access is limited to authorised Google accounts.</p>
+    <button id="signin" class="primary">Sign in with Google</button>
+    <p id="loginmsg" class="msg"></p>
+  </section>
+
+  <section id="app" hidden>
+    <p id="status" class="msg" role="status"></p>
+
+    <div id="view-list">
+      <div class="row-head">
+        <h1>Projects</h1>
+        <button id="newproject" class="primary">New project</button>
+      </div>
+      <p class="meta">Each project is one targeted research and email campaign. Sending is paused while SP V2 is being built.</p>
+      <div id="projects"></div>
+    </div>
+
+    <div id="view-form" hidden>
+      <h1 id="formtitle">New project</h1>
+      <form id="pform" autocomplete="off">
+        <label>Project name
+          <input name="name" required maxlength="120" placeholder="UK accountancy trial">
+        </label>
+
+        <label>Sector and market to research
+          <textarea name="sector_definition" required rows="8" maxlength="6000" placeholder="Who to target: sector, country, firm types and sizes, and any named accounts. For example: UK accounting and auditing firms (about 31,500). Focus 80% on small-to-medium practices."></textarea>
+        </label>
+
+        <div class="grid3">
+          <label>Firms per research batch
+            <input name="batch_size" type="number" min="1" max="2000" value="250" required>
+          </label>
+          <label>Small practices in output (%)
+            <input name="small_practice_pct" type="number" min="0" max="100" value="80" required>
+          </label>
+          <label>Target roles (comma separated)
+            <input name="target_roles" maxlength="300" value="owner, managing partner, director, finance director">
+          </label>
+        </div>
+
+        <fieldset>
+          <legend>Leave out these legal forms</legend>
+          <label class="inline"><input type="checkbox" name="ex_sole_trader" checked> Sole traders</label>
+          <label class="inline"><input type="checkbox" name="ex_partnership" checked> Partnerships</label>
+        </fieldset>
+
+        <label>Messaging direction
+          <textarea name="messaging_brief" rows="8" maxlength="6000" placeholder="The theme and pain points the emails should address. The engine will research these and keep only claims it can source."></textarea>
+        </label>
+
+        <p id="formmsg" class="msg" role="status"></p>
+        <div class="actions">
+          <button class="primary" type="submit" id="savebtn">Save project</button>
+          <button class="ghost" type="button" id="cancelform">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </section>
+</main>
+
+<footer>Research is AI-generated from public sources; verify before any outreach.</footer>
+
+<script src="vendor/supabase.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
