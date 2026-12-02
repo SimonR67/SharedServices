@@ -21,3 +21,11 @@ footer{color:#d6d0c4;font-size:12px}
 table{border-collapse:collapse;width:100%;font-size:13px}
 th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
 th{background:var(--navy);color:#fff;font-weight:600;position:sticky;top:0}
+
+h2,h3{color:var(--navy)}
+.progress,.breakdown{margin:8px 0 16px}
+.brow{display:grid;grid-template-columns:minmax(180px,34%) 1fr minmax(90px,auto);gap:10px;align-items:center;margin:5px 0;font-size:13px}
+.bar{background:var(--line);height:14px}
+.fill{background:var(--navy);height:14px}
+.bnum{font-variant-numeric:tabular-nums;font-weight:600}
+.twocol{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:0 28px}

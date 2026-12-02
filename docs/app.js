@@ -74,7 +74,7 @@
 
   async function loadProjects() {
     var r = await db.from("projects")
-      .select("id,name,status,sector_definition,batch_size,small_practice_pct,owner_email,created_at")
+      .select("id,name,status,sector_definition,batch_size,small_practice_pct,owner_email,created_at,criteria")
       .order("created_at", { ascending: false });
     var box = $("projects");
     box.textContent = "";
@@ -139,6 +139,7 @@
     $("rfilter").value = "usable"; $("rsearch").value = "";
     setStatus("");
     loadSummary(p.id);
+    loadProgress(p.id);
     loadOrgs();
   }
   $("backlist").addEventListener("click", showList);
@@ -148,6 +149,75 @@
     clearTimeout(searchTimer);
     searchTimer = setTimeout(function () { rs.shown = PAGE; loadOrgs(); }, 300);
   });
+
+
+  function barRow(box, label, n, max, note) {
+    var pct = max > 0 ? Math.max(2, Math.round((n / max) * 100)) : 0;
+    var fill = el("div", { class: "fill" });
+    fill.style.width = (n > 0 ? pct : 0) + "%";
+    box.appendChild(el("div", { class: "brow" }, [
+      el("div", { class: "blabel", text: label }),
+      el("div", { class: "bar" }, [fill]),
+      el("div", { class: "bnum", text: String(n) + (note ? " " + note : "") })
+    ]));
+  }
+
+  function ago(iso) {
+    if (!iso) return "none yet";
+    var m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+    if (m < 1) return "just now";
+    if (m < 60) return m + " min ago";
+    if (m < 1440) return Math.round(m / 60) + " h ago";
+    return Math.round(m / 1440) + " days ago";
+  }
+
+  async function loadProgress(pid) {
+    var box = $("rprogress"), ex = $("rexcl"), em = $("remail");
+    box.textContent = ""; ex.textContent = ""; em.textContent = "";
+    var CH = ["legal form%", "dormant", "named account%", "insolvency%", "status:%"];
+    var r = await Promise.all([
+      orgCount(pid),
+      orgCount(pid, function (q) { return q.eq("status", "excluded").or(CH.map(function (x) { return "excluded_reason.like." + x; }).join(",")); }),
+      orgCount(pid, function (q) { return q.eq("status", "found"); }),
+      orgCount(pid, function (q) { return q.eq("status", "enriched"); }),
+      countOf(db.from("contacts").select("id", { count: "exact", head: true }).eq("project_id", pid)),
+      countOf(db.from("contacts").select("id", { count: "exact", head: true }).eq("project_id", pid).not("email", "is", null)),
+      db.from("organisations").select("excluded_reason").eq("project_id", pid).eq("status", "excluded").limit(1000),
+      db.from("contacts").select("organisation_id,email,email_status").eq("project_id", pid).limit(1000),
+      db.from("organisations").select("created_at").eq("project_id", pid).order("created_at", { ascending: false }).limit(1),
+      db.from("contacts").select("created_at").eq("project_id", pid).order("created_at", { ascending: false }).limit(1)
+    ]);
+    var total = r[0], chOut = r[1], waiting = r[2], live = r[3], contacts = r[4], withEmail = r[5];
+    var passedCH = total - chOut;
+    var checked = passedCH - waiting;
+    var firmsWithEmail = {};
+    ((r[7].data) || []).forEach(function (c) { if (c.email) firmsWithEmail[c.organisation_id] = true; });
+    var nFirms = Object.keys(firmsWithEmail).length;
+    barRow(box, "1. Found at Companies House", total, total);
+    barRow(box, "2. Passed Companies House checks", passedCH, total);
+    barRow(box, "3. Website checked", checked, total, waiting ? "(" + waiting + " still to do)" : "");
+    barRow(box, "4. Real practice, live mail domain", live, total);
+    barRow(box, "5. Contacts named", contacts, Math.max(contacts, total));
+    barRow(box, "6. Contacts with a verified email", withEmail, Math.max(contacts, 1));
+    barRow(box, "7. Firms with at least one verified email", nFirms, total, "= ready for messaging");
+
+    var reasons = {};
+    ((r[6].data) || []).forEach(function (o) { var k = o.excluded_reason || "unknown"; reasons[k] = (reasons[k] || 0) + 1; });
+    var rk = Object.keys(reasons).sort(function (a, b) { return reasons[b] - reasons[a]; });
+    if (!rk.length) ex.appendChild(el("p", { class: "meta", text: "Nothing excluded yet." }));
+    rk.forEach(function (k) { barRow(ex, k, reasons[k], reasons[rk[0]]); });
+
+    var est = {};
+    ((r[7].data) || []).forEach(function (c) { var k = c.email_status || "not checked yet"; est[k] = (est[k] || 0) + 1; });
+    var ek = Object.keys(est).sort(function (a, b) { return est[b] - est[a]; });
+    if (!ek.length) em.appendChild(el("p", { class: "meta", text: "No contacts yet." }));
+    ek.forEach(function (k) { barRow(em, k, est[k], est[ek[0]]); });
+
+    var lastOrg = r[8].data && r[8].data[0] && r[8].data[0].created_at;
+    var lastCon = r[9].data && r[9].data[0] && r[9].data[0].created_at;
+    var ch = (rs.project && rs.project.criteria && rs.project.criteria.ch_last_run) || null;
+    $("ractivity").textContent = "Last activity: firms added " + ago(lastOrg) + " · contacts added " + ago(lastCon) + (ch ? " · last Companies House run " + ago(ch) : "") + ". Counts are read live from the database.";
+  }
 
   async function loadSummary(pid) {
     var box = $("rsummary");
