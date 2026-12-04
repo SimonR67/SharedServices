@@ -134,7 +134,7 @@
     $("vtitle").textContent = "Review emails: " + p.name;
     setStatus(""); vmsg("");
     $("vapprove").textContent = "Approve all drafts"; $("vdiscard").textContent = "Discard all drafts";
-    await Promise.all([loadVariants(), loadDrafts(), loadSending()]);
+    await Promise.all([loadVariants(), loadDrafts(), loadSending(), loadReplies()]);
   }
   $("backlist2").addEventListener("click", showList);
 
@@ -214,6 +214,32 @@
     });
     t.appendChild(tb); box.appendChild(t);
     if (rows.length > 100) box.appendChild(el("p", { class: "meta", text: "Showing the newest 100 of " + rows.length + "." }));
+  }
+
+
+  async function loadReplies() {
+    var pid = rv.project.id;
+    var r = await db.from("responses").select("id,classification,from_email,subject,snippet,received_at,contacts(full_name,organisations(name))")
+      .eq("project_id", pid).order("received_at", { ascending: false }).limit(100);
+    var box = $("vreplies"); box.textContent = "";
+    if (r.error) { box.appendChild(el("p", { class: "meta", text: "Could not load replies: " + r.error.message })); return; }
+    if (!r.data.length) { box.appendChild(el("p", { class: "meta", text: "No replies yet." })); return; }
+    var order = { positive: 0, neutral: 1, other: 2, out_of_office: 3 };
+    var rows = r.data.slice().sort(function (a, b) { return (order[a.classification] === undefined ? 4 : order[a.classification]) - (order[b.classification] === undefined ? 4 : order[b.classification]); });
+    var t = el("table", {}, [el("thead", {}, [el("tr", {}, ["Type", "Firm", "From", "Subject", "Message", "Received"].map(function (h) { return el("th", { text: h }); }))])]);
+    var tb = el("tbody");
+    rows.forEach(function (x) {
+      var c = x.contacts || {};
+      tb.appendChild(el("tr", {}, [
+        el("td", { text: (x.classification || "").replace(/_/g, " ") }),
+        el("td", { text: (c.organisations && c.organisations.name) || "" }),
+        el("td", { text: (c.full_name || "") + " <" + (x.from_email || "") + ">" }),
+        el("td", { text: x.subject || "" }),
+        el("td", { text: x.snippet || "" }),
+        el("td", { text: x.received_at ? new Date(x.received_at).toLocaleString("en-GB") : "" })
+      ]));
+    });
+    t.appendChild(tb); box.appendChild(t);
   }
 
   async function loadSending() {
