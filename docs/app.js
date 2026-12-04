@@ -551,6 +551,7 @@
       f.ex_sole_trader.checked = (p.exclude_legal_forms || []).indexOf("sole_trader") >= 0;
       f.ex_partnership.checked = (p.exclude_legal_forms || []).indexOf("partnership") >= 0;
       f.messaging_brief.value = p.messaging_brief || "";
+      f.excluded_domains.value = p.excluded_domains || "";
       f.send_from.value = p.send_from || "simon.r@softpapaya.com";
     }
     $("view-list").hidden = true; $("view-form").hidden = false;
@@ -578,6 +579,7 @@
       target_roles: roles,
       exclude_legal_forms: excl,
       messaging_brief: f.messaging_brief.value.trim() || null,
+      excluded_domains: f.excluded_domains.value.trim() || null,
       send_from: f.send_from.value,
       updated_at: new Date().toISOString()
     };

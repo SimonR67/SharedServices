@@ -159,6 +159,10 @@
           </label>
         </div>
 
+        <label>Domains NOT to target (optional)
+          <textarea name="excluded_domains" rows="4" maxlength="6000" placeholder="One per line or comma separated, for example: existingclient.co.uk, partner-firm.com. Use it for existing customers and people you plan to approach yourself. A domain also covers its subdomains. Matching firms are skipped when searching, and any email already drafted to them is cancelled."></textarea>
+        </label>
+
         <label>Send outreach emails from
           <select name="send_from" required>
             <option value="simon.r@softpapaya.com">simon.r@softpapaya.com</option>
@@ -204,6 +208,6 @@
 
 <script src="vendor/supabase.js"></script>
 <script src="config.js"></script>
-<script src="app.js?v=11"></script>
+<script src="app.js?v=12"></script>
 </body>
 </html>
