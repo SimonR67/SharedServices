@@ -33,3 +33,9 @@ h2,h3{color:var(--navy)}
 
 .pre { white-space: pre-wrap; margin: .4rem 0; }
 .vcard { border: 1px solid var(--line, #ddd); border-radius: 8px; padding: .8rem 1rem; margin: .6rem 0; }
+
+.draftcard{border:2px solid var(--navy);background:var(--card);padding:14px;margin:0 0 14px}
+.draftcard blockquote{margin:6px 0 10px;padding-left:10px;border-left:3px solid var(--navy)}
+.draftcard input,.draftcard textarea{margin:6px 0}
+.draftcard .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.draftbody{white-space:pre-wrap;font:14px/1.5 var(--text);margin:6px 0 0}

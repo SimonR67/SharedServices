@@ -223,7 +223,7 @@
       .eq("project_id", pid).order("received_at", { ascending: false }).limit(100);
     var box = $("vreplies"); box.textContent = "";
     if (r.error) { box.appendChild(el("p", { class: "meta", text: "Could not load replies: " + r.error.message })); return; }
-    if (!r.data.length) { box.appendChild(el("p", { class: "meta", text: "No replies yet." })); return; }
+    if (!r.data.length) { box.appendChild(el("p", { class: "meta", text: "No replies yet." })); $("vdrafts").textContent = ""; return; }
     var order = { positive: 0, neutral: 1, other: 2, out_of_office: 3 };
     var rows = r.data.slice().sort(function (a, b) { return (order[a.classification] === undefined ? 4 : order[a.classification]) - (order[b.classification] === undefined ? 4 : order[b.classification]); });
     var t = el("table", {}, [el("thead", {}, [el("tr", {}, ["Type", "Firm", "From", "Subject", "Message", "Received"].map(function (h) { return el("th", { text: h }); }))])]);
@@ -240,6 +240,63 @@
       ]));
     });
     t.appendChild(tb); box.appendChild(t);
+    loadReplyDrafts(r.data);
+  }
+
+  async function loadReplyDrafts(responses) {
+    var pid = rv.project.id;
+    var box = $("vdrafts"); box.textContent = "";
+    var snip = {};
+    (responses || []).forEach(function (x) { snip[x.id] = x; });
+    var d = await db.from("followup_drafts").select("id,contact_id,response_id,subject,body,body_ai,status,contacts!inner(full_name,email,project_id,organisations(name))")
+      .eq("contacts.project_id", pid).order("id", { ascending: false }).limit(50);
+    if (d.error) { box.appendChild(el("p", { class: "meta", text: "Could not load drafts: " + d.error.message })); return; }
+    if (!d.data.length) { box.appendChild(el("p", { class: "meta", text: "No reply drafts yet. They appear within about 30 minutes of a positive or neutral reply." })); return; }
+    var o = await db.from("outbox").select("contact_id,status").eq("project_id", pid).eq("kind", "followup");
+    var sentState = {};
+    ((o.data) || []).forEach(function (x) { sentState[x.contact_id] = x.status; });
+    d.data.forEach(function (x) {
+      var c = x.contacts || {};
+      var org = (c.organisations && c.organisations.name) || "";
+      var orig = snip[x.response_id] || {};
+      var card = el("div", { class: "draftcard" });
+      card.appendChild(el("div", { class: "meta", text: (c.full_name || "") + " · " + org + " · " + (c.email || "") }));
+      if (orig.snippet) card.appendChild(el("blockquote", { class: "meta", text: "Their reply: " + orig.snippet }));
+      var msg = el("span", { class: "msg" });
+      if (x.status === "draft") {
+        var subj = el("input", { type: "text", value: x.subject || "" });
+        var body = el("textarea", { rows: "9" }); body.value = x.body || "";
+        var save = el("button", { class: "ghost", text: "Save edits" });
+        var approve = el("button", { class: "primary", text: "Approve and queue" });
+        var discard = el("button", { class: "ghost", text: "Discard" });
+        var armed = false;
+        save.addEventListener("click", async function () {
+          var r = await db.from("followup_drafts").update({ subject: subj.value, body: body.value }).eq("id", x.id);
+          msg.textContent = r.error ? r.error.message : "Saved."; msg.className = "msg" + (r.error ? " err" : "");
+        });
+        approve.addEventListener("click", async function () {
+          if (!armed) { armed = true; approve.textContent = "Confirm: queue this reply"; return; }
+          if (!subj.value.trim() || !body.value.trim()) { msg.textContent = "Subject and message are required."; msg.className = "msg err"; return; }
+          approve.disabled = true;
+          var ins = await db.from("outbox").insert({ project_id: pid, contact_id: x.contact_id, kind: "followup", subject: subj.value.trim(), body: body.value.trim(), sender_mailbox: rv.project.send_from, status: "approved", approved_by: state.email, approved_at: new Date().toISOString() });
+          if (ins.error) { msg.textContent = ins.error.message; msg.className = "msg err"; approve.disabled = false; return; }
+          await db.from("followup_drafts").update({ subject: subj.value.trim(), body: body.value.trim(), status: "approved" }).eq("id", x.id);
+          loadReplies();
+        });
+        discard.addEventListener("click", async function () {
+          await db.from("followup_drafts").update({ status: "discarded" }).eq("id", x.id);
+          loadReplies();
+        });
+        card.appendChild(subj); card.appendChild(body);
+        card.appendChild(el("div", { class: "row" }, [save, approve, discard, msg]));
+      } else {
+        var st = sentState[x.contact_id];
+        var label = x.status === "discarded" ? "Discarded" : (st === "sent" ? "Sent" : (st === "failed" ? "Failed to send" : "Queued, sends while sending is switched on"));
+        card.appendChild(el("div", { class: "meta", text: (x.subject || "") + " · " + label }));
+        card.appendChild(el("pre", { class: "draftbody", text: x.body || "" }));
+      }
+      box.appendChild(card);
+    });
   }
 
   async function loadSending() {

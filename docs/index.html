@@ -11,7 +11,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="sp.css?v=8">
+<link rel="stylesheet" href="sp.css?v=9">
 </head>
 <body>
 <header class="top">
@@ -113,6 +113,9 @@
       <h2>4. Replies</h2>
       <p class="meta">Replies are read from the mailbox every 30 minutes. Bounces and opt-outs are removed automatically and never contacted again, so they do not appear here. Positive replies are the ones to answer.</p>
       <div id="vreplies" class="tablewrap"></div>
+      <h3>Reply drafts</h3>
+      <p class="meta">Positive and neutral replies get a drafted answer. Read it, change it if you like, then approve. Approved replies go out from the throttled sender with "Kind regards, Simon" and your signature, only while sending is switched on.</p>
+      <div id="vdrafts"></div>
 
       <h2>5. Sending</h2>
       <p id="vsendnote" class="meta"></p>
@@ -201,6 +204,6 @@
 
 <script src="vendor/supabase.js"></script>
 <script src="config.js"></script>
-<script src="app.js?v=10"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>
