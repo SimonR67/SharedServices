@@ -30,3 +30,6 @@ h2,h3{color:var(--navy)}
 .fill{background:var(--navy);height:14px}
 .bnum{font-variant-numeric:tabular-nums;font-weight:600}
 .twocol{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:0 28px}
+
+.pre { white-space: pre-wrap; margin: .4rem 0; }
+.vcard { border: 1px solid var(--line, #ddd); border-radius: 8px; padding: .8rem 1rem; margin: .6rem 0; }

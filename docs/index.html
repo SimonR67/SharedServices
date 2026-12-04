@@ -11,7 +11,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="sp.css?v=7">
+<link rel="stylesheet" href="sp.css?v=8">
 </head>
 <body>
 <header class="top">
@@ -79,6 +79,40 @@
       </div>
       <div id="rtable" class="tablewrap"></div>
       <p id="rmore" class="meta"></p>
+    </div>
+
+    <div id="view-review" hidden>
+      <div class="row-head">
+        <h1 id="vtitle">Review emails</h1>
+        <button id="backlist2" class="ghost">Back to projects</button>
+      </div>
+      <p class="meta">Choose which drafted emails to use, queue a batch, check the drafts, then approve. Nothing is sent until you approve and switch sending on, and the sender then keeps to its daily limit (Monday to Friday only).</p>
+      <p id="vmsg" class="msg" role="status"></p>
+
+      <h2>1. Email variants</h2>
+      <p id="vvarnote" class="meta"></p>
+      <div id="vvariants"></div>
+
+      <h2>2. Queue a batch</h2>
+      <p id="vready" class="meta"></p>
+      <div class="actions">
+        <label class="inline">How many
+          <input id="vcount" type="number" min="1" max="500" value="20" style="width:6rem">
+        </label>
+        <button id="vqueue" class="primary">Queue drafts</button>
+      </div>
+
+      <h2>3. Check and approve</h2>
+      <div id="vcounts" class="stats"></div>
+      <div class="actions">
+        <button id="vapprove" class="primary">Approve all drafts</button>
+        <button id="vdiscard" class="ghost bad">Discard all drafts</button>
+      </div>
+      <div id="vdrafts" class="tablewrap"></div>
+
+      <h2>4. Sending</h2>
+      <p id="vsendnote" class="meta"></p>
+      <div class="actions"><button id="vsendtoggle">Switch sending on</button></div>
     </div>
 
     <div id="view-form" hidden>
@@ -163,6 +197,6 @@
 
 <script src="vendor/supabase.js"></script>
 <script src="config.js"></script>
-<script src="app.js?v=8"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>

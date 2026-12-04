@@ -66,7 +66,7 @@
 
   // ---------------------------------------------------------------- list
   function showList() {
-    $("view-form").hidden = true; $("view-research").hidden = true; $("view-list").hidden = false;
+    $("view-form").hidden = true; $("view-research").hidden = true; $("view-review").hidden = true; $("view-list").hidden = false;
     state.editing = null; state.pendingDelete = null;
     setStatus("");
     loadProjects();
@@ -93,6 +93,7 @@
     del.addEventListener("click", function () { removeProject(p, del); });
     var actions = el("div", { class: "actions" }, [
       el("button", { class: "primary", text: "Research", onclick: function () { showResearch(p); } }),
+      el("button", { text: "Review emails", onclick: function () { showReview(p); } }),
       el("button", { text: "Edit", onclick: function () { showForm(p.id); } })
     ]);
     if (p.status === "draft") actions.appendChild(del);
@@ -122,6 +123,143 @@
   }
 
 
+
+  // ---------------------------------------------------------------- review emails
+  var rv = { project: null, pendingApprove: false, pendingDiscard: false, paused: true };
+  function vmsg(t, bad) { var s = $("vmsg"); s.textContent = t || ""; s.className = "msg" + (bad ? " err" : ""); }
+
+  async function showReview(p) {
+    rv.project = p; rv.pendingApprove = false; rv.pendingDiscard = false;
+    $("view-list").hidden = true; $("view-form").hidden = true; $("view-research").hidden = true; $("view-review").hidden = false;
+    $("vtitle").textContent = "Review emails: " + p.name;
+    setStatus(""); vmsg("");
+    $("vapprove").textContent = "Approve all drafts"; $("vdiscard").textContent = "Discard all drafts";
+    await Promise.all([loadVariants(), loadDrafts(), loadSending()]);
+  }
+  $("backlist2").addEventListener("click", showList);
+
+  async function loadVariants() {
+    var pid = rv.project.id;
+    var r = await db.from("message_variants").select("id,name,subject,body,status").eq("project_id", pid).order("id");
+    var box = $("vvariants"); box.textContent = "";
+    if (r.error) { vmsg("Could not load variants: " + r.error.message, true); return; }
+    var used = r.data.filter(function (v) { return v.status === "approved"; }).length;
+    $("vvarnote").textContent = r.data.length
+      ? used + " of " + r.data.length + " variants in use. If you use more than one, they are rotated across the batch so you can compare replies."
+      : "No drafts yet. They appear after the pain-point research has run for this project (status: " + (rv.project.research_status || "not requested") + ").";
+    r.data.forEach(function (v) {
+      var on = v.status === "approved";
+      var btn = el("button", { class: on ? "ghost" : "primary", text: on ? "Stop using" : "Use this one" });
+      btn.addEventListener("click", async function () {
+        var u = await db.from("message_variants").update({ status: on ? "draft" : "approved" }).eq("id", v.id);
+        if (u.error) vmsg("Could not update: " + u.error.message, true); else loadVariants();
+      });
+      box.appendChild(el("div", { class: "vcard" }, [
+        el("div", { class: "row" }, [el("h3", { text: v.name }), el("span", { class: "pill", text: on ? "in use" : "not used" })]),
+        el("div", { class: "meta", text: "Subject: " + v.subject }),
+        el("p", { class: "pre", text: v.body }),
+        btn
+      ]));
+    });
+  }
+
+  async function loadDrafts() {
+    var pid = rv.project.id;
+    var ready = await countOf(db.from("contacts").select("id", { count: "exact", head: true }).eq("project_id", pid)
+      .in("email_status", ["verified (ZeroBounce)", "published on website (verified)"]).in("status", ["new", "verified"]));
+    $("vready").textContent = ready + " contacts have a verified email and have not been emailed. One contact per firm is queued, so the batch may be smaller.";
+    var r = await db.from("outbox").select("id,status,subject,body,variant_id,contact_id,sender_mailbox,cc_jason,contacts(full_name,email,organisations(name))")
+      .eq("project_id", pid).eq("kind", "campaign").order("id", { ascending: false }).limit(300);
+    var cnt = { draft: 0, approved: 0, sending: 0, sent: 0, failed: 0, cancelled: 0 };
+    if (!r.error) r.data.forEach(function (o) { cnt[o.status] = (cnt[o.status] || 0) + 1; });
+    var stats = $("vcounts"); stats.textContent = "";
+    ["draft", "approved", "sent", "failed"].forEach(function (k) {
+      stats.appendChild(el("div", { class: "stat" }, [el("b", { text: String(cnt[k] || 0) }), el("span", { text: k === "draft" ? "drafts to check" : k })]));
+    });
+    $("vapprove").disabled = !cnt.draft; $("vdiscard").disabled = !cnt.draft;
+    var box = $("vdrafts"); box.textContent = "";
+    if (r.error) { vmsg("Could not load drafts: " + r.error.message, true); return; }
+    var rows = r.data.filter(function (o) { return o.status !== "cancelled"; });
+    if (!rows.length) { box.appendChild(el("p", { class: "meta", text: "No emails queued yet." })); return; }
+    var t = el("table", {}, [el("thead", {}, [el("tr", {}, ["Firm", "To", "Subject", "Status", ""].map(function (h) { return el("th", { text: h }); }))])]);
+    var tb = el("tbody");
+    rows.slice(0, 100).forEach(function (o) {
+      var c = o.contacts || {};
+      var org = (c.organisations && c.organisations.name) || "";
+      var tr = el("tr", {}, [
+        el("td", { text: org }),
+        el("td", { text: (c.full_name || "") + (c.email ? " <" + c.email + ">" : "") }),
+        el("td", { text: o.subject }),
+        el("td", { text: o.status })
+      ]);
+      var act = el("td");
+      var view = el("button", { class: "ghost", text: "Read" });
+      var body = null;
+      view.addEventListener("click", function () {
+        if (body) { body.remove(); body = null; view.textContent = "Read"; return; }
+        body = el("tr", {}, [el("td", { colspan: "5" }, [el("p", { class: "pre", text: o.body })])]);
+        tr.after(body); view.textContent = "Hide";
+      });
+      act.appendChild(view);
+      if (o.status === "draft") {
+        var rm = el("button", { class: "ghost bad", text: "Remove" });
+        rm.addEventListener("click", async function () {
+          var u = await db.from("outbox").update({ status: "cancelled", error: "Removed at review" }).eq("id", o.id).eq("status", "draft");
+          if (u.error) vmsg(u.error.message, true); else loadDrafts();
+        });
+        act.appendChild(rm);
+      }
+      tr.appendChild(act);
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb); box.appendChild(t);
+    if (rows.length > 100) box.appendChild(el("p", { class: "meta", text: "Showing the newest 100 of " + rows.length + "." }));
+  }
+
+  async function loadSending() {
+    var mb = rv.project.send_from;
+    var r = await db.from("sender_settings").select("mailbox,paused,pause_reason,daily_cap,hourly_cap,connected").eq("mailbox", mb).maybeSingle();
+    if (r.error || !r.data) { $("vsendnote").textContent = "Could not read the sender settings for " + mb + "."; return; }
+    var s = r.data; rv.paused = !!s.paused;
+    $("vsendnote").textContent = mb + ": sending is " + (s.paused ? "OFF" + (s.pause_reason ? " (" + s.pause_reason + ")" : "") : "ON") +
+      ". Limits: " + s.daily_cap + " a day, " + s.hourly_cap + " an hour, Monday to Friday, 09:30 to 16:00 UK time. The sender workflow in n8n must also be published for emails to go out.";
+    $("vsendtoggle").textContent = s.paused ? "Switch sending on" : "Switch sending off";
+    $("vsendtoggle").disabled = !s.connected;
+  }
+
+  $("vqueue").addEventListener("click", async function () {
+    var n = parseInt($("vcount").value, 10) || 0;
+    if (n < 1) { vmsg("Enter how many to queue.", true); return; }
+    vmsg("Queuing...");
+    var r = await db.rpc("queue_batch", { p_project: rv.project.id, p_limit: n });
+    if (r.error) { vmsg(r.error.message, true); return; }
+    vmsg(r.data + " draft emails queued. Read them below before approving.");
+    loadDrafts();
+  });
+  $("vapprove").addEventListener("click", async function () {
+    if (!rv.pendingApprove) { rv.pendingApprove = true; $("vapprove").textContent = "Confirm: approve all drafts"; return; }
+    rv.pendingApprove = false; $("vapprove").textContent = "Approve all drafts";
+    var r = await db.rpc("approve_batch", { p_project: rv.project.id });
+    if (r.error) { vmsg(r.error.message, true); return; }
+    vmsg(r.data + " emails approved. They go out only while sending is switched on.");
+    loadDrafts();
+  });
+  $("vdiscard").addEventListener("click", async function () {
+    if (!rv.pendingDiscard) { rv.pendingDiscard = true; $("vdiscard").textContent = "Confirm: discard all drafts"; return; }
+    rv.pendingDiscard = false; $("vdiscard").textContent = "Discard all drafts";
+    var r = await db.from("outbox").delete().eq("project_id", rv.project.id).eq("kind", "campaign").eq("status", "draft");
+    if (r.error) { vmsg(r.error.message, true); return; }
+    vmsg("Drafts discarded."); loadDrafts();
+  });
+  $("vsendtoggle").addEventListener("click", async function () {
+    var turnOn = rv.paused;
+    var patch = turnOn ? { paused: false, pause_reason: null } : { paused: true, pause_reason: "paused from the dashboard" };
+    var r = await db.from("sender_settings").update(patch).eq("mailbox", rv.project.send_from);
+    if (r.error) { vmsg(r.error.message, true); return; }
+    vmsg(turnOn ? "Sending switched on." : "Sending switched off.");
+    loadSending();
+  });
+
   // ---------------------------------------------------------------- research
   var PAGE = 100;
   var rs = { project: null, shown: PAGE };
@@ -134,7 +272,7 @@
 
   async function showResearch(p) {
     rs.project = p; rs.shown = PAGE;
-    $("view-list").hidden = true; $("view-form").hidden = true; $("view-research").hidden = false;
+    $("view-list").hidden = true; $("view-form").hidden = true; $("view-review").hidden = true; $("view-research").hidden = false;
     $("rtitle").textContent = "Research: " + p.name;
     $("rfilter").value = "usable"; $("rsearch").value = "";
     setStatus("");
@@ -306,7 +444,7 @@
   }
 
   async function showForm(id) {
-    setStatus(""); setFormMsg(""); $("view-research").hidden = true;
+    setStatus(""); setFormMsg(""); $("view-research").hidden = true; $("view-review").hidden = true;
     var f = $("pform");
     f.reset();
     await loadMailboxes(f);
