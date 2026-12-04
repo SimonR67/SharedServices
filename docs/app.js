@@ -74,7 +74,7 @@
 
   async function loadProjects() {
     var r = await db.from("projects")
-      .select("id,name,status,sector_definition,batch_size,small_practice_pct,owner_email,created_at,criteria")
+      .select("id,name,status,sector_definition,batch_size,small_practice_pct,owner_email,send_from,created_at,criteria")
       .order("created_at", { ascending: false });
     var box = $("projects");
     box.textContent = "";
@@ -100,7 +100,7 @@
       el("div", { class: "row" }, [
         el("div", {}, [
           el("h3", { text: p.name }),
-          el("div", { class: "meta", text: "Batch of " + p.batch_size + " · " + p.small_practice_pct + "% small practices · owner " + p.owner_email })
+          el("div", { class: "meta", text: "Batch of " + p.batch_size + " · " + p.small_practice_pct + "% small practices · sends from " + (p.send_from || "not set") + " · owner " + p.owner_email })
         ]),
         el("span", { class: "pill", text: p.status })
       ]),
@@ -311,6 +311,7 @@
       f.ex_sole_trader.checked = (p.exclude_legal_forms || []).indexOf("sole_trader") >= 0;
       f.ex_partnership.checked = (p.exclude_legal_forms || []).indexOf("partnership") >= 0;
       f.messaging_brief.value = p.messaging_brief || "";
+      f.send_from.value = p.send_from || "simon.r@softpapaya.com";
     }
     $("view-list").hidden = true; $("view-form").hidden = false;
   }
@@ -330,6 +331,7 @@
       target_roles: roles,
       exclude_legal_forms: excl,
       messaging_brief: f.messaging_brief.value.trim() || null,
+      send_from: f.send_from.value,
       updated_at: new Date().toISOString()
     };
     if (!row.name || !row.sector_definition) { setFormMsg("Name and sector are required.", true); return; }

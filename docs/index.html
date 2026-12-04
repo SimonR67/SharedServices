@@ -11,7 +11,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="sp.css?v=5">
+<link rel="stylesheet" href="sp.css?v=6">
 </head>
 <body>
 <header class="top">
@@ -104,6 +104,14 @@
           </label>
         </div>
 
+        <label>Send outreach emails from
+          <select name="send_from" required>
+            <option value="simon.r@softpapaya.com">simon.r@softpapaya.com</option>
+            <option value="simon.r@protem.solutions">simon.r@protem.solutions</option>
+            <option value="simon.r@papaya-services.com">simon.r@papaya-services.com</option>
+          </select>
+        </label>
+
         <fieldset>
           <legend>Leave out these legal forms</legend>
           <label class="inline"><input type="checkbox" name="ex_sole_trader" checked> Sole traders</label>
@@ -128,6 +136,6 @@
 
 <script src="vendor/supabase.js"></script>
 <script src="config.js"></script>
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>
