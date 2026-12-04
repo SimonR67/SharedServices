@@ -293,10 +293,23 @@
   $("newproject").addEventListener("click", function () { showForm(null); });
   $("cancelform").addEventListener("click", showList);
 
+  async function loadMailboxes(f) {
+    var r = await db.from("sender_settings").select("mailbox,connected");
+    if (r.error || !r.data) return;
+    var ok = {};
+    r.data.forEach(function (m) { ok[m.mailbox] = !!m.connected; });
+    Array.prototype.forEach.call(f.send_from.options, function (o) {
+      var working = ok[o.value] === true;
+      o.disabled = !working;
+      o.textContent = o.value + (working ? "" : " (not working yet)");
+    });
+  }
+
   async function showForm(id) {
     setStatus(""); setFormMsg(""); $("view-research").hidden = true;
     var f = $("pform");
     f.reset();
+    await loadMailboxes(f);
     state.editing = id;
     $("formtitle").textContent = id ? "Edit project" : "New project";
     if (id) {
@@ -341,7 +354,7 @@
     else { row.owner_email = state.email; r = await db.from("projects").insert(row); }
     $("savebtn").disabled = false;
     if (r.error) {
-      setFormMsg(r.error.code === "23505" ? "A project with that name already exists." : "Could not save: " + r.error.message, true);
+      setFormMsg(r.error.code === "23505" ? "A project with that name already exists." : r.error.code === "23514" ? "That mailbox is not working yet. Choose a working mailbox." : "Could not save: " + r.error.message, true);
       return;
     }
     showList();
