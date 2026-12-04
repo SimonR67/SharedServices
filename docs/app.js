@@ -74,7 +74,7 @@
 
   async function loadProjects() {
     var r = await db.from("projects")
-      .select("id,name,status,sector_definition,batch_size,small_practice_pct,owner_email,send_from,created_at,criteria")
+      .select("id,name,status,sector_definition,batch_size,small_practice_pct,owner_email,send_from,sectors,countries,firm_types,firm_sizes,offer_description,research_status,created_at,criteria")
       .order("created_at", { ascending: false });
     var box = $("projects");
     box.textContent = "";
@@ -317,7 +317,13 @@
       if (r.error) { setStatus("Could not load project: " + r.error.message, true); return; }
       var p = r.data;
       f.name.value = p.name;
-      f.sector_definition.value = p.sector_definition || "";
+      f.sectors.value = p.sectors || "";
+      f.countries.value = p.countries || "";
+      f.firm_types.value = p.firm_types || "";
+      f.firm_sizes.value = p.firm_sizes || "";
+      f.offer_description.value = p.offer_description || p.messaging_brief || "";
+      f.offer_assets.value = p.offer_assets || "";
+      f.cc_jason.checked = !!p.cc_jason;
       f.batch_size.value = p.batch_size;
       f.small_practice_pct.value = p.small_practice_pct;
       f.target_roles.value = (p.target_roles || []).join(", ");
@@ -338,7 +344,14 @@
     if (f.ex_partnership.checked) excl.push("partnership");
     var row = {
       name: f.name.value.trim(),
-      sector_definition: f.sector_definition.value.trim(),
+      sectors: f.sectors.value.trim(),
+      countries: f.countries.value.trim(),
+      firm_types: f.firm_types.value.trim(),
+      firm_sizes: f.firm_sizes.value.trim(),
+      sector_definition: "Sectors: " + f.sectors.value.trim() + ". Countries: " + f.countries.value.trim() + ". Firm types: " + f.firm_types.value.trim() + ". Firm sizes: " + f.firm_sizes.value.trim() + ".",
+      offer_description: f.offer_description.value.trim(),
+      offer_assets: f.offer_assets.value.trim() || null,
+      cc_jason: f.cc_jason.checked,
       batch_size: parseInt(f.batch_size.value, 10),
       small_practice_pct: parseInt(f.small_practice_pct.value, 10),
       target_roles: roles,
@@ -347,11 +360,11 @@
       send_from: f.send_from.value,
       updated_at: new Date().toISOString()
     };
-    if (!row.name || !row.sector_definition) { setFormMsg("Name and sector are required.", true); return; }
+    if (!row.name || !row.sectors || !row.countries || !row.firm_types || !row.firm_sizes || !row.offer_description) { setFormMsg("Please fill in the name, sectors, countries, firm types, firm sizes and your offer.", true); return; }
     $("savebtn").disabled = true;
     var r;
     if (state.editing) r = await db.from("projects").update(row).eq("id", state.editing);
-    else { row.owner_email = state.email; r = await db.from("projects").insert(row); }
+    else { row.owner_email = state.email; row.research_status = "requested"; r = await db.from("projects").insert(row); }
     $("savebtn").disabled = false;
     if (r.error) {
       setFormMsg(r.error.code === "23505" ? "A project with that name already exists." : r.error.code === "23514" ? "That mailbox is not working yet. Choose a working mailbox." : "Could not save: " + r.error.message, true);

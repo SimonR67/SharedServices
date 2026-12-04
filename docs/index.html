@@ -11,7 +11,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="sp.css?v=6">
+<link rel="stylesheet" href="sp.css?v=7">
 </head>
 <body>
 <header class="top">
@@ -88,9 +88,23 @@
           <input name="name" required maxlength="120" placeholder="UK accountancy trial">
         </label>
 
-        <label>Sector and market to research
-          <textarea name="sector_definition" required rows="8" maxlength="6000" placeholder="Who to target: sector, country, firm types and sizes, and any named accounts. For example: UK accounting and auditing firms (about 31,500). Focus 80% on small-to-medium practices."></textarea>
-        </label>
+        <div class="grid2">
+          <label>Sector or sectors
+            <input name="sectors" required maxlength="300" placeholder="Accounting and audit, bookkeeping">
+          </label>
+          <label>Country or countries
+            <input name="countries" required maxlength="200" placeholder="United Kingdom">
+          </label>
+        </div>
+
+        <div class="grid2">
+          <label>Firm types
+            <input name="firm_types" required maxlength="300" placeholder="Independent accountancy practices, audit firms, LLPs">
+          </label>
+          <label>Firm sizes
+            <input name="firm_sizes" required maxlength="300" placeholder="Mostly small to medium, 2 to 50 staff">
+          </label>
+        </div>
 
         <div class="grid3">
           <label>Firms per research batch
@@ -99,7 +113,7 @@
           <label>Small practices in output (%)
             <input name="small_practice_pct" type="number" min="0" max="100" value="80" required>
           </label>
-          <label>Target roles (comma separated)
+          <label>Job titles to target (comma separated)
             <input name="target_roles" maxlength="300" value="owner, managing partner, director, finance director">
           </label>
         </div>
@@ -118,9 +132,22 @@
           <label class="inline"><input type="checkbox" name="ex_partnership" checked> Partnerships</label>
         </fieldset>
 
-        <label>Messaging direction
-          <textarea name="messaging_brief" rows="8" maxlength="6000" placeholder="The theme and pain points the emails should address. The engine will research these and keep only claims it can source."></textarea>
+        <label>Our offer or service (what the emails are about)
+          <textarea name="offer_description" required rows="6" maxlength="4000" placeholder="What we offer, who it helps and why it matters to them. The engine researches the pain points behind it and keeps only claims it can source."></textarea>
         </label>
+
+        <label>Case study or details we can send (optional)
+          <textarea name="offer_assets" rows="3" maxlength="2000" placeholder="For example: a short case study on bookkeeping support for a practice, or a one page overview. Leave empty if there is nothing to send, and emails will offer a short call instead."></textarea>
+        </label>
+
+        <label>Anything else to say or avoid (optional)
+          <textarea name="messaging_brief" rows="3" maxlength="4000" placeholder="Tone, words to avoid, claims not to make."></textarea>
+        </label>
+
+        <fieldset>
+          <legend>Copy Jason on every email</legend>
+          <label class="inline"><input type="checkbox" name="cc_jason"> CC jason.h@softpapaya.com</label>
+        </fieldset>
 
         <p id="formmsg" class="msg" role="status"></p>
         <div class="actions">
@@ -136,6 +163,6 @@
 
 <script src="vendor/supabase.js"></script>
 <script src="config.js"></script>
-<script src="app.js?v=7"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>
