@@ -197,18 +197,21 @@
     var ready = await countOf(db.from("contacts").select("id", { count: "exact", head: true }).eq("project_id", pid)
       .in("email_status", ["verified (ZeroBounce)", "published on website (verified)"]).in("status", ["new", "verified"]));
     $("vready").textContent = ready + " contacts have a verified email and have not been emailed. One contact per firm is queued, so the batch may be smaller.";
-    var r = await db.from("outbox").select("id,status,subject,body,variant_id,contact_id,sender_mailbox,cc_jason,contacts(full_name,email,organisations(name))")
+    var r = await db.from("outbox").select("id,status,subject,body,variant_id,contact_id,sender_mailbox,cc_jason,error,contacts(full_name,email,organisations(name))")
       .eq("project_id", pid).eq("kind", "campaign").order("id", { ascending: false }).limit(300);
     var cnt = { draft: 0, approved: 0, sending: 0, sent: 0, failed: 0, cancelled: 0 };
-    if (!r.error) r.data.forEach(function (o) { cnt[o.status] = (cnt[o.status] || 0) + 1; });
+    var isHeld = function (o) { return o.status === "cancelled" && o.error && o.error.indexOf("Held:") === 0; };
+    cnt.held = 0;
+    if (!r.error) r.data.forEach(function (o) { if (isHeld(o)) cnt.held++; else cnt[o.status] = (cnt[o.status] || 0) + 1; });
     var stats = $("vcounts"); stats.textContent = "";
-    ["draft", "approved", "sent", "failed"].forEach(function (k) {
-      stats.appendChild(el("div", { class: "stat" }, [el("b", { text: String(cnt[k] || 0) }), el("span", { text: k === "draft" ? "drafts to check" : k })]));
+    ["draft", "approved", "sent", "failed", "held"].forEach(function (k) {
+      if (k === "held" && !cnt.held) return;
+      stats.appendChild(el("div", { class: "stat" }, [el("b", { text: String(cnt[k] || 0) }), el("span", { text: k === "draft" ? "drafts to check" : k === "held" ? "Mimecast, hold" : k })]));
     });
     $("vapprove").disabled = !cnt.draft; $("vdiscard").disabled = !cnt.draft;
     var box = $("vdrafts"); box.textContent = "";
     if (r.error) { vmsg("Could not load drafts: " + r.error.message, true); return; }
-    var rows = r.data.filter(function (o) { return o.status !== "cancelled"; });
+    var rows = r.data.filter(function (o) { return o.status !== "cancelled" || isHeld(o); });
     if (!rows.length) { box.appendChild(el("p", { class: "meta", text: "No emails queued yet." })); return; }
     var t = el("table", {}, [el("thead", {}, [el("tr", {}, ["Firm", "To", "Subject", "Status", ""].map(function (h) { return el("th", { text: h }); }))])]);
     var tb = el("tbody");
@@ -219,7 +222,7 @@
         el("td", { text: org }),
         el("td", { text: (c.full_name || "") + (c.email ? " <" + c.email + ">" : "") }),
         el("td", { text: o.subject }),
-        el("td", { text: o.status })
+        el("td", { text: isHeld(o) ? "Mimecast, hold" : o.status })
       ]);
       var act = el("td");
       var view = el("button", { class: "ghost", text: "Read" });
@@ -510,7 +513,7 @@
   async function loadOrgs() {
     var pid = rs.project.id, f = $("rfilter").value, term = $("rsearch").value.trim();
     var q = db.from("organisations")
-      .select("id,name,companies_house_no,domain,legal_form,size_tier,region,status,excluded_reason,contacts(id,full_name,job_title,email,email_status)")
+      .select("id,name,companies_house_no,domain,legal_form,size_tier,region,status,excluded_reason,contacts(id,full_name,job_title,email,email_status,hold_reason)")
       .eq("project_id", pid).order("id").limit(rs.shown + 1);
     if (f === "usable") q = q.neq("status", "excluded");
     if (f === "excluded") q = q.eq("status", "excluded");
@@ -527,7 +530,7 @@
     var head = el("tr", {}, ["Firm", "Companies House", "Form", "Size", "Region", "Website", "Status", "Contacts"].map(function (t) { return el("th", { text: t }); }));
     var body = rows.map(function (o) {
       var st = o.status === "excluded" ? "excluded: " + (o.excluded_reason || "") : o.status;
-      var cs = (o.contacts || []).map(function (c) { return c.full_name + (c.job_title ? " (" + c.job_title + ")" : "") + (c.email ? " - " + c.email : c.email_status ? " - " + c.email_status : ""); }).join("; ");
+      var cs = (o.contacts || []).map(function (c) { return c.full_name + (c.job_title ? " (" + c.job_title + ")" : "") + (c.email ? " - " + c.email : c.email_status ? " - " + c.email_status : "") + (c.hold_reason ? " [Mimecast, hold: contact another way]" : ""); }).join("; ");
       return el("tr", {}, [o.name, o.companies_house_no || "", o.legal_form || "", o.size_tier || "unknown", o.region || "", o.domain || "not found yet", st, cs || "none yet"]
         .map(function (t) { return el("td", { text: t }); }));
     });
