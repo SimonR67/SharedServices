@@ -184,7 +184,7 @@
         card.appendChild(el("label", {}, ["Name", name]));
         card.appendChild(el("label", {}, ["Subject", subj]));
         card.appendChild(el("label", {}, ["Message", body]));
-        card.appendChild(el("p", { class: "meta", text: "Keep the two merge fields where you want the first name and company to appear. They are filled in for each firm when the batch is queued. Do not add a sign-off: Kind regards, Simon and your signature are added automatically." }));
+        card.appendChild(el("p", { class: "meta", text: "Merge fields: {{first_name}} and {{company}} are replaced with each person's first name and firm name when the batch is queued, so keep them where you want those to appear. Do not add a sign-off: Kind regards, Simon and your signature are added automatically." }));
         card.appendChild(el("div", { class: "row" }, [save, cancel, msg]));
       }
       renderView();

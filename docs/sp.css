@@ -39,3 +39,8 @@ h2,h3{color:var(--navy)}
 .draftcard input,.draftcard textarea{margin:6px 0}
 .draftcard .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
 .draftbody{white-space:pre-wrap;font:14px/1.5 var(--text);margin:6px 0 0}
+
+.vcard label{display:block;margin:10px 0 0;font-weight:600}
+.vcard input[type=text],.vcard textarea{display:block;width:100%;margin-top:6px;padding:10px 12px;border:2px solid var(--navy);border-radius:0;background:var(--card);color:var(--ink);font:15px/1.5 var(--text);box-sizing:border-box}
+.vcard textarea{resize:vertical}
+.vcard .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
