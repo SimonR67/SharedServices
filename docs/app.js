@@ -149,17 +149,46 @@
       : "No drafts yet. They appear after the pain-point research has run for this project (status: " + (rv.project.research_status || "not requested") + ").";
     r.data.forEach(function (v) {
       var on = v.status === "approved";
-      var btn = el("button", { class: on ? "ghost" : "primary", text: on ? "Stop using" : "Use this one" });
-      btn.addEventListener("click", async function () {
-        var u = await db.from("message_variants").update({ status: on ? "draft" : "approved" }).eq("id", v.id);
-        if (u.error) vmsg("Could not update: " + u.error.message, true); else loadVariants();
-      });
-      box.appendChild(el("div", { class: "vcard" }, [
-        el("div", { class: "row" }, [el("h3", { text: v.name }), el("span", { class: "pill", text: on ? "in use" : "not used" })]),
-        el("div", { class: "meta", text: "Subject: " + v.subject }),
-        el("p", { class: "pre", text: v.body }),
-        btn
-      ]));
+      var card = el("div", { class: "vcard" });
+      function renderView() {
+        card.textContent = "";
+        var btn = el("button", { class: on ? "ghost" : "primary", text: on ? "Stop using" : "Use this one" });
+        btn.addEventListener("click", async function () {
+          var u = await db.from("message_variants").update({ status: on ? "draft" : "approved" }).eq("id", v.id);
+          if (u.error) vmsg("Could not update: " + u.error.message, true); else loadVariants();
+        });
+        var edit = el("button", { class: "ghost", text: "Edit" });
+        edit.addEventListener("click", renderEdit);
+        card.appendChild(el("div", { class: "row" }, [el("h3", { text: v.name }), el("span", { class: "pill", text: on ? "in use" : "not used" })]));
+        card.appendChild(el("div", { class: "meta", text: "Subject: " + v.subject }));
+        card.appendChild(el("p", { class: "pre", text: v.body }));
+        card.appendChild(el("div", { class: "row" }, [btn, edit]));
+      }
+      function renderEdit() {
+        card.textContent = "";
+        var name = el("input", { type: "text", maxlength: "120" }); name.value = v.name || "";
+        var subj = el("input", { type: "text", maxlength: "300" }); subj.value = v.subject || "";
+        var body = el("textarea", { rows: "14", maxlength: "6000" }); body.value = v.body || "";
+        var msg = el("span", { class: "msg" });
+        var save = el("button", { class: "primary", text: "Save changes" });
+        var cancel = el("button", { class: "ghost", text: "Cancel" });
+        cancel.addEventListener("click", renderView);
+        save.addEventListener("click", async function () {
+          if (!subj.value.trim() || !body.value.trim()) { msg.textContent = "Subject and message are required."; msg.className = "msg err"; return; }
+          save.disabled = true;
+          var u = await db.from("message_variants").update({ name: name.value.trim() || v.name, subject: subj.value.trim(), body: body.value.trim() }).eq("id", v.id);
+          if (u.error) { msg.textContent = u.error.message; msg.className = "msg err"; save.disabled = false; return; }
+          vmsg("Saved. New batches use the edited version. Drafts already queued keep the old wording, so discard and requeue them to apply the change.");
+          loadVariants();
+        });
+        card.appendChild(el("label", {}, ["Name", name]));
+        card.appendChild(el("label", {}, ["Subject", subj]));
+        card.appendChild(el("label", {}, ["Message", body]));
+        card.appendChild(el("p", { class: "meta", text: "Keep the two merge fields where you want the first name and company to appear. They are filled in for each firm when the batch is queued. Do not add a sign-off: Kind regards, Simon and your signature are added automatically." }));
+        card.appendChild(el("div", { class: "row" }, [save, cancel, msg]));
+      }
+      renderView();
+      box.appendChild(card);
     });
   }
 
@@ -223,7 +252,7 @@
       .eq("project_id", pid).order("received_at", { ascending: false }).limit(100);
     var box = $("vreplies"); box.textContent = "";
     if (r.error) { box.appendChild(el("p", { class: "meta", text: "Could not load replies: " + r.error.message })); return; }
-    if (!r.data.length) { box.appendChild(el("p", { class: "meta", text: "No replies yet." })); $("vdrafts").textContent = ""; return; }
+    if (!r.data.length) { box.appendChild(el("p", { class: "meta", text: "No replies yet." })); $("vreplydrafts").textContent = ""; return; }
     var order = { positive: 0, neutral: 1, other: 2, out_of_office: 3 };
     var rows = r.data.slice().sort(function (a, b) { return (order[a.classification] === undefined ? 4 : order[a.classification]) - (order[b.classification] === undefined ? 4 : order[b.classification]); });
     var t = el("table", {}, [el("thead", {}, [el("tr", {}, ["Type", "Firm", "From", "Subject", "Message", "Received"].map(function (h) { return el("th", { text: h }); }))])]);
@@ -245,7 +274,7 @@
 
   async function loadReplyDrafts(responses) {
     var pid = rv.project.id;
-    var box = $("vdrafts"); box.textContent = "";
+    var box = $("vreplydrafts"); box.textContent = "";
     var snip = {};
     (responses || []).forEach(function (x) { snip[x.id] = x; });
     var d = await db.from("followup_drafts").select("id,contact_id,response_id,subject,body,body_ai,status,contacts!inner(full_name,email,project_id,organisations(name))")
