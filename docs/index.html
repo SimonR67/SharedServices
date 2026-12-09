@@ -11,7 +11,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="sp.css?v=10">
+<link rel="stylesheet" href="sp.css?v=11">
 </head>
 <body>
 <header class="top">
@@ -64,6 +64,32 @@
       <h2>Activity and spend</h2>
       <p id="rspend" class="meta"></p>
       <div id="ractlog" class="tablewrap"></div>
+      <h2>Find more firms</h2>
+      <form id="findform">
+        <p class="meta">Searches the web for more firms and named people that fit this project. It skips firms already found and your "domains not to target". A search starts within about 30 minutes on weekdays between 08:00 and 18:00, and new email addresses are then checked automatically.</p>
+        <label>How many new firms to look for (5 to 40)
+          <input id="fnum" type="number" min="5" max="40" value="30">
+        </label>
+        <label>Extra focus or search angle (optional)
+          <textarea id="ffocus" rows="2" maxlength="400" placeholder="For example: private equity backed firms, or firms that recently raised funding or acquired a competitor"></textarea>
+        </label>
+        <label>Regions or towns to concentrate on (optional)
+          <input id="fregions" type="text" maxlength="200" placeholder="For example: Midlands, North West, Scotland">
+        </label>
+        <label>Job titles to look for (optional, otherwise the project's roles are used)
+          <input id="froles" type="text" maxlength="200" placeholder="For example: CEO, CFO, Managing Director">
+        </label>
+        <label>Anything to avoid (optional)
+          <input id="favoid" type="text" maxlength="300" placeholder="For example: subsidiaries of listed groups, public sector bodies">
+        </label>
+        <div class="row">
+          <button id="findgo" type="submit" class="primary">Find firms</button>
+          <button id="findrefresh" type="button" class="ghost">Refresh status</button>
+        </div>
+        <p id="fmsg" class="msg" role="status"></p>
+        <p id="fpending" class="meta"></p>
+      </form>
+      <div id="frequests" class="tablewrap"></div>
       <div class="filters">
         <label class="inline">Show
           <select id="rfilter">
@@ -208,6 +234,6 @@
 
 <script src="vendor/supabase.js"></script>
 <script src="config.js"></script>
-<script src="app.js?v=14"></script>
+<script src="app.js?v=15"></script>
 </body>
 </html>

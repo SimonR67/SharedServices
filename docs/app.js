@@ -394,6 +394,7 @@
     loadSummary(p.id);
     loadProgress(p.id);
     loadActivity(p.id);
+    loadFindRequests();
     loadOrgs();
   }
   $("backlist").addEventListener("click", showList);
@@ -541,6 +542,43 @@
       m.appendChild(el("button", { class: "ghost", text: "Show more", onclick: function () { rs.shown += PAGE; loadOrgs(); } }));
     } else m.textContent = "Showing " + rows.length + " firm" + (rows.length === 1 ? "" : "s") + ".";
   }
+
+
+  // ---------------------------------------------------------------- find more firms
+  function fmsg(t, bad) { var m = $("fmsg"); m.textContent = t || ""; m.className = "msg" + (bad ? " err" : ""); }
+  var FIND_LABEL = { requested: "waiting to start", running: "running", done: "done", failed: "failed" };
+  async function loadFindRequests() {
+    if (!rs.project) return;
+    var r = await db.from("find_requests").select("id,requested_at,status,target_new,focus,regions,firms_checked,firms_usable,note")
+      .eq("project_id", rs.project.id).order("id", { ascending: false }).limit(10);
+    var box = $("frequests"); box.textContent = "";
+    if (r.error) { box.appendChild(el("p", { class: "meta", text: "Could not load searches: " + r.error.message })); return; }
+    var pending = r.data.some(function (x) { return x.status === "requested" || x.status === "running"; });
+    $("findgo").disabled = pending;
+    $("fpending").textContent = pending ? "A search is waiting or running. You can ask for another when it finishes." : "";
+    if (!r.data.length) { box.appendChild(el("p", { class: "meta", text: "No searches yet." })); return; }
+    var head = el("tr", {}, ["Requested", "Wanted", "Focus", "Status", "Result"].map(function (h) { return el("th", { text: h }); }));
+    var body = r.data.map(function (x) {
+      var res = x.status === "done" ? (x.firms_checked || 0) + " firms checked, " + (x.firms_usable || 0) + " usable" : (x.status === "failed" ? (x.note || "") : "");
+      var foc = [x.focus, x.regions].filter(Boolean).join("; ");
+      return el("tr", {}, [ago(x.requested_at), String(x.target_new), foc, FIND_LABEL[x.status] || x.status, res].map(function (t) { return el("td", { text: t }); }));
+    });
+    box.appendChild(el("table", {}, [el("thead", {}, [head]), el("tbody", {}, body)]));
+  }
+  $("findrefresh").addEventListener("click", function () { fmsg(""); loadFindRequests(); loadSummary(rs.project.id); loadProgress(rs.project.id); loadOrgs(); });
+  $("findform").addEventListener("submit", async function (e) {
+    e.preventDefault();
+    var n = parseInt($("fnum").value, 10);
+    if (!(n >= 5 && n <= 40)) { fmsg("Enter a number from 5 to 40.", true); return; }
+    var val = function (id) { var v = $(id).value.trim(); return v ? v : null; };
+    $("findgo").disabled = true;
+    var ins = await db.from("find_requests").insert({ project_id: rs.project.id, requested_by: state.email, target_new: n,
+      focus: val("ffocus"), regions: val("fregions"), job_titles: val("froles"), avoid: val("favoid") });
+    if (ins.error) { fmsg("Could not save the request: " + ins.error.message, true); $("findgo").disabled = false; return; }
+    fmsg("Requested. It starts within about 30 minutes on weekdays between 08:00 and 18:00.");
+    ["ffocus", "fregions", "froles", "favoid"].forEach(function (id) { $(id).value = ""; });
+    loadFindRequests();
+  });
 
   // ---------------------------------------------------------------- form
   $("newproject").addEventListener("click", function () { showForm(null); });
