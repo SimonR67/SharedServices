@@ -1,0 +1,2 @@
+-- spv2.queue_batch now skips contacts with a hold_reason (add "and c.hold_reason is null" to the eligible CTE).
+-- Applied directly in the database on 2026-12-09; see db/005_mail_gateway_hold.sql for the columns.
