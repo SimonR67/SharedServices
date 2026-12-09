@@ -514,7 +514,7 @@
   async function loadOrgs() {
     var pid = rs.project.id, f = $("rfilter").value, term = $("rsearch").value.trim();
     var q = db.from("organisations")
-      .select("id,name,companies_house_no,domain,legal_form,size_tier,region,status,excluded_reason,contacts(id,full_name,job_title,email,email_status,hold_reason)")
+      .select("id,name,companies_house_no,domain,legal_form,size_tier,region,status,excluded_reason,contacts(id,full_name,job_title,email,email_status,email_source,hold_reason)")
       .eq("project_id", pid).order("id").limit(rs.shown + 1);
     if (f === "usable") q = q.neq("status", "excluded");
     if (f === "excluded") q = q.eq("status", "excluded");
@@ -531,7 +531,7 @@
     var head = el("tr", {}, ["Firm", "Companies House", "Form", "Size", "Region", "Website", "Status", "Contacts"].map(function (t) { return el("th", { text: t }); }));
     var body = rows.map(function (o) {
       var st = o.status === "excluded" ? "excluded: " + (o.excluded_reason || "") : o.status;
-      var cs = (o.contacts || []).map(function (c) { return c.full_name + (c.job_title ? " (" + c.job_title + ")" : "") + (c.email ? " - " + c.email : c.email_status ? " - " + c.email_status : "") + (c.hold_reason ? " [Mimecast, hold: contact another way]" : ""); }).join("; ");
+      var cs = (o.contacts || []).map(function (c) { return c.full_name + (c.job_title ? " (" + c.job_title + ")" : "") + (c.email ? " - " + c.email + (c.email_source === "apollo" ? " [found via Apollo]" : "") : c.email_status ? " - " + c.email_status : "") + (c.hold_reason ? " [Mimecast, hold: contact another way]" : ""); }).join("; ");
       return el("tr", {}, [o.name, o.companies_house_no || "", o.legal_form || "", o.size_tier || "unknown", o.region || "", o.domain || "not found yet", st, cs || "none yet"]
         .map(function (t) { return el("td", { text: t }); }));
     });
